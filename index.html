@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rawan & Ahmed — Baby Reveal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;
+      font-family:Georgia,serif;color:#29344b;
+      background:radial-gradient(circle at top,#fff 0,#f7f1ed 48%,#e8eef7 100%)}
+    .card{width:min(100%,520px);background:#ffffffdf;border:1px solid #fff;
+      border-radius:28px;padding:34px 26px;text-align:center;
+      box-shadow:0 18px 60px #33415c20}
+    .eyebrow{font:600 11px Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#9a8b91}
+    h1{font-size:clamp(30px,8vw,44px);font-weight:normal;margin:14px 0 8px}
+    .sub{font:15px Arial,sans-serif;line-height:1.6;color:#727b8c}
+    .decor{font-size:34px;margin:20px 0}
+    label{display:block;text-align:left;font:600 13px Arial,sans-serif;margin:18px 0 8px;color:#596276}
+    input{width:100%;padding:14px 15px;border:1px solid #dce1e9;border-radius:13px;font-size:16px;background:#fff}
+    .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+    .choice{border:1.5px solid #dce1e9;border-radius:16px;padding:16px 8px;cursor:pointer;
+      font:600 15px Arial,sans-serif;background:white;transition:.2s}
+    .choice input{display:none}
+    .choice.selected{border-color:#7c9bc9;background:#eef4fc}
+    button{width:100%;border:0;border-radius:14px;padding:15px;margin-top:12px;
+      background:#344b70;color:white;font-size:16px;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    #status{min-height:24px;margin-top:14px;font:13px Arial,sans-serif;color:#68758a}
+    #reveal{display:none;margin-top:20px}
+    #count{font-size:64px;margin:12px 0;color:#426a9e}
+    .result{font-size:clamp(30px,8vw,44px);color:#4777b7;margin:12px 0}
+    .tiny{font:12px Arial,sans-serif;color:#9299a7;margin-top:20px}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="eyebrow">A little one is on the way</div>
+    <h1>Rawan & Ahmed</h1>
+    <p class="sub">The big question is finally here…<br>What do you think the baby will be?</p>
+    <div class="decor">🍼 ✨ 🎀</div>
+
+    <section id="vote">
+      <label for="guestName">Your name</label>
+      <input id="guestName" type="text" placeholder="Enter your name" maxlength="60" />
+      <label>Make your guess</label>
+      <div class="choices">
+        <label class="choice" id="girlChoice"><input type="radio" name="guess" value="Team Girl 🎀">🎀 Team Girl</label>
+        <label class="choice" id="boyChoice"><input type="radio" name="guess" value="Team Boy 🧸">🧸 Team Boy</label>
+      </div>
+      <button id="voteBtn">Submit my guess</button>
+      <div id="status" role="status"></div>
+    </section>
+
+    <section id="reveal">
+      <div class="eyebrow">The moment we've been waiting for</div>
+      <div id="count">5</div>
+      <div class="sub">Get ready…</div>
+      <div class="result" id="resultText"></div>
+      <div class="decor">💙 🧸 💙</div>
+    </section>
+    <div class="tiny">Made with love for Rawan & Ahmed</div>
+  </main>
+
+<script>
+  const EMAILJS_SERVICE_ID = "service_gee0f1q";
+  const EMAILJS_TEMPLATE_ID = "template_4zjmibd";
+  const EMAILJS_PUBLIC_KEY = "WPeZS_-YvSLc3_Ggs";
+
+  emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+
+  const choices = [...document.querySelectorAll('.choice')];
+  choices.forEach(label => label.addEventListener('click', () => {
+    choices.forEach(x => x.classList.remove('selected'));
+    label.classList.add('selected');
+    label.querySelector('input').checked = true;
+  }));
+
+  document.getElementById('voteBtn').addEventListener('click', async () => {
+    const name = document.getElementById('guestName').value.trim();
+    const guess = document.querySelector('input[name="guess"]:checked')?.value;
+    const status = document.getElementById('status');
+    const btn = document.getElementById('voteBtn');
+
+    if (!name || !guess) {
+      status.textContent = 'Please enter your name and choose Team Girl or Team Boy.';
+      return;
+    }
+    if (localStorage.getItem('rawanAhmedVoted')) {
+      status.textContent = 'A vote has already been submitted from this browser. Thank you!';
+      return;
+    }
+
+    btn.disabled = true;
+    status.textContent = 'Sending your vote…';
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        guest_name: name,
+        guess: guess,
+        event_name: 'Rawan & Ahmed Baby Reveal'
+      });
+      localStorage.setItem('rawanAhmedVoted', 'yes');
+      status.textContent = 'Your vote has been sent! 💌';
+      document.getElementById('vote').style.display = 'none';
+      document.getElementById('reveal').style.display = 'block';
+      let n = 5;
+      const count = document.getElementById('count');
+      const timer = setInterval(() => {
+        n--;
+        if (n > 0) count.textContent = n;
+        else {
+          clearInterval(timer);
+          count.style.display = 'none';
+          document.querySelector('#reveal .sub').textContent = 'The secret is out…';
+          document.getElementById('resultText').textContent = "IT'S A BOY!";
+        }
+      }, 1000);
+    } catch (err) {
+      console.error(err);
+      status.textContent = 'Could not send the vote. Please try again in a moment.';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
